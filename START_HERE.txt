@@ -1,0 +1,8 @@
+START HERE
+1. Extract the ZIP.
+2. Open the hiremind-ai folder in VS Code.
+3. Follow README.md -> Run locally.
+4. Test profile recommendations first.
+5. Configure an LLM API key only if you have one; it is optional.
+6. Verify which embedding path loaded before claiming semantic search.
+7. Do not delay the application while polishing this project.

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HireMind AI — Job Matching</title>
+<style>
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#182230;background:#f4f7fb}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:1080px;margin:auto;padding:28px 18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
+.brand{font-size:24px;font-weight:800;color:#243b70}.tag{background:#e6edff;color:#294b9b;padding:7px 11px;border-radius:20px;font-size:12px}
+.hero{background:linear-gradient(120deg,#172d59,#4266b4);color:white;padding:30px;border-radius:18px;margin-bottom:20px}
+.hero h1{margin:0 0 8px;font-size:30px}.hero p{margin:0;color:#dce6ff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{background:white;border:1px solid #e4e9f2;border-radius:15px;padding:20px;box-shadow:0 5px 18px #1d35570a}
+h2{font-size:18px;margin:0 0 15px}label{display:block;font-size:13px;font-weight:650;margin:12px 0 5px}
+input,textarea{width:100%;padding:11px;border:1px solid #d6deea;border-radius:9px;font:inherit}textarea{min-height:72px;resize:vertical}
+button{border:0;background:#3157a5;color:white;padding:11px 16px;border-radius:9px;font-weight:700;cursor:pointer;margin-top:14px}
+button:disabled{opacity:.5}.muted{color:#66758c;font-size:13px}.results{margin-top:18px}.job{border:1px solid #e5eaf2;border-radius:12px;padding:14px;margin:10px 0}.job h3{margin:0 0 5px;font-size:16px}.score{float:right;background:#e8f7ef;color:#167343;border-radius:20px;padding:5px 9px;font-size:12px;font-weight:700}
+#status{margin-top:10px;color:#53647d;font-size:13px}.chatline{background:#f3f6fb;padding:10px;border-radius:9px;margin:8px 0;white-space:pre-wrap}
+@media(max-width:750px){.grid{grid-template-columns:1fr}.hero h1{font-size:24px}}
+</style></head>
+<body><div class="wrap">
+<header><div class="brand">✦ HireMind AI</div><div class="tag">Semantic job matching demo</div></header>
+<section class="hero"><h1>Find jobs by meaning, not just keywords.</h1><p>Build a candidate profile and discover roles ranked by profile-to-job relevance.</p></section>
+<div class="grid">
+<section class="card"><h2>Candidate profile</h2>
+<label>Email (used as profile identifier)</label><input id="email" type="email" value="demo@example.com">
+<label>Skills</label><textarea id="skills">Python, JavaScript, React, SQL, backend development</textarea>
+<label>Experience</label><input id="experience" value="Fresher">
+<label>Preferred role</label><input id="role" value="Backend or AI engineering intern">
+<label>Interests</label><input id="interests" value="LLM applications, APIs, semantic search">
+<label>Preferred location</label><input id="location" value="Remote">
+<button id="recommend">Find matching jobs</button><div id="status"></div>
+</section>
+<section class="card"><h2>AI job assistant</h2><p class="muted">Ask for roles using natural language. Add an OPENAI_API_KEY on the server to enable LLM tool calling; otherwise the app uses a local semantic-search fallback.</p>
+<div id="chatlog"></div><label>Your message</label><input id="message" placeholder="Find Python jobs in Bengaluru">
+<button id="send">Ask assistant</button>
+</section></div>
+<section class="card results"><h2>Recommended jobs</h2><div id="results" class="muted">Your ranked recommendations will appear here.</div></section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function profile(){return {email:$('email').value,skills:$('skills').value,experience:$('experience').value,preferred_role:$('role').value,interests:$('interests').value,location:$('location').value}}
+function render(items){$('results').innerHTML='';if(!items.length){$('results').textContent='No recommendations yet.';return}
+items.forEach(x=>{const j=x.job;const el=document.createElement('div');el.className='job';const title=document.createElement('h3');title.textContent=j.title;const score=document.createElement('span');score.className='score';score.textContent=x.match_score+'% match';title.append(score);const meta=document.createElement('div');meta.className='muted';meta.textContent=j.location+' · '+j.experience+' · '+j.skills;const desc=document.createElement('p');desc.textContent=j.description;const reason=document.createElement('small');reason.textContent=x.reason;el.append(title,meta,desc,reason);$('results').append(el)})}
+$('recommend').onclick=async()=>{ $('status').textContent='Finding relevant jobs…';try{const r=await fetch('/api/recommend',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(profile())});const d=await r.json();if(!r.ok)throw Error(d.detail||'Request failed');render(d.recommendations);$('status').textContent='Found '+d.recommendations.length+' ranked recommendations.'}catch(e){$('status').textContent=e.message}};
+$('send').onclick=async()=>{const message=$('message').value.trim();if(!message)return;const p=profile();$('chatlog').innerHTML+='<div class="chatline"><b>You:</b> '+escapeHtml(message)+'</div>';$('message').value='';try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:p.email,message})});const d=await r.json();if(!r.ok)throw Error(d.detail||'Create profile first');$('chatlog').innerHTML+='<div class="chatline"><b>HireMind:</b> '+escapeHtml(d.answer)+'<br><small>LLM used: '+d.used_llm+'</small></div>';if(d.results?.length)render(d.results)}catch(e){$('chatlog').innerHTML+='<div class="chatline">'+escapeHtml(e.message)+'</div>'}};
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+</script></body></html>
